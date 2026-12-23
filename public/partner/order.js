@@ -23,5 +23,13 @@ const EnvOrder = {
   const changed = { ...env, archived };
   if (!archived) delete changed.archived;
   return [...active, changed, ...old]; // end of active list when restored, top of archive when archived
+ },
+ // Restore an archived environment next to active environment `targetId`.
+ restoreAt(list, id, targetId, after) {
+  const restored = EnvOrder.setArchived(list, id, false);
+  if (restored === list) return list;
+  const { active } = EnvOrder.split(restored);
+  const target = active.findIndex(e => e.id === targetId);
+  return target < 0 ? restored : EnvOrder.move(restored, id, target + (after ? 1 : 0) - (active.length - 1));
  }
 };
