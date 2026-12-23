@@ -97,10 +97,12 @@ async function processTab(tabId, tab) {
   }
   const results=await chrome.scripting.executeScript({target:{tabId},func:fillAndSubmit,args:[local.partnerEmail,password,pending.email]});
   const result=results[0]?.result;
-  await chrome.storage.local.set({lastStatus:result?.ok?'הפרטים מולאו ונלחץ Access. בדקו בכרטיסיית Fireberry אם ההתחברות הצליחה.':result?.error||'המילוי לא הושלם. בדקו את כרטיסיית Fireberry.'});
+  await chrome.storage.local.set({lastStatus:result?.ok?'':result?.error||'המילוי לא הושלם. בדקו את כרטיסיית Fireberry.'});
  } catch {await chrome.storage.local.set({lastStatus:'המילוי לא הושלם. בדקו את פרטי השותף והרשאת הגישה של התוסף לאתר Fireberry, ונסו שוב.'});}
  } finally { processing.delete(tabId); }
 }
+// A status saved by an earlier version is stale after an update or reload.
+chrome.runtime.onInstalled?.addListener(()=>{chrome.storage.local.remove('lastStatus').catch(()=>{});});
 chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{if(change.status==='complete')processTab(tabId,tab).catch(()=>{});});
 chrome.tabs.onRemoved.addListener(tabId=>{chrome.storage.session.remove('pending:'+tabId).catch(()=>{});});
 function selectExistingTab(tabs, currentId) {
