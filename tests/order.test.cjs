@@ -1,0 +1,12 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');const fs=require('node:fs');
+const c=vm.createContext({});vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../public/partner/order.js'),'utf8')+';this.EnvOrder=EnvOrder;',c);const O=c.EnvOrder;
+const ids=list=>[...list].map(e=>e.id+(e.archived?'*':''));
+const base=()=>[{id:'a'},{id:'b'},{id:'c'},{id:'x',archived:true}];
+test('moves an environment up and down among active ones only',()=>{assert.deepEqual(ids(O.move(base(),'c',-1)),['a','c','b','x*']);assert.deepEqual(ids(O.move(base(),'a',1)),['b','a','c','x*']);});
+test('ignores moves past either end or for archived ids',()=>{const l=base();assert.equal(O.move(l,'a',-1),l);assert.equal(O.move(l,'c',1),l);assert.equal(O.move(l,'x',-1),l);});
+test('drag and drop places the item at the target position',()=>{assert.deepEqual(ids(O.moveTo(base(),'c','a')),['c','a','b','x*']);assert.deepEqual(ids(O.moveTo(base(),'a','c')),['b','c','a','x*']);});
+test('archiving moves to the top of the archive and keeps other fields',()=>{const l=O.setArchived([{id:'a',name:'A',email:'a@x'},...base().slice(1)],'a',true);assert.deepEqual(ids(l),['b','c','a*','x*']);assert.equal(l[2].email,'a@x');});
+test('restoring returns to the end of the active list without an archived flag',()=>{const l=O.setArchived(base(),'x',false);assert.deepEqual(ids(l),['a','b','c','x']);assert.equal('archived' in l[3],false);});
+test('setArchived is a no-op for unknown ids or unchanged state',()=>{const l=base();assert.equal(O.setArchived(l,'nope',true),l);assert.equal(O.setArchived(l,'x',true),l);});
