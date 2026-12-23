@@ -23,7 +23,7 @@ function render() {
  const reorder = !query && active.length > 1;
  $('order-hint').hidden=!reorder;
  $('list').replaceChildren();
- if(!visible.length) { const p=document.createElement('p');p.className='empty';p.textContent=active.length?'לא נמצאו סביבות.':archived.length?'כל הסביבות בארכיון.':'הוסיפו סביבה ראשונה כדי להתחיל.';$('list').append(p); }
+ if(!visible.length) { const p=document.createElement('p');p.className='empty';p.textContent=query&&visibleArchived.length?'לא נמצאו סביבות פעילות. יש תוצאות בארכיון.':active.length?'לא נמצאו סביבות.':archived.length?'כל הסביבות בארכיון.':'הוסיפו סביבה ראשונה כדי להתחיל.';$('list').append(p); }
  visible.forEach(env => {
   const row=document.createElement('div'); row.className='row';
   if(reorder) {
@@ -52,7 +52,13 @@ function render() {
   row.append(info(env),restore,remove);$('archive-list').append(row);
  }
 }
-$('search').oninput=render;
+// While searching, the archive opens when it has matches. Clearing the search restores how the user left it.
+let archiveOpenBeforeSearch=null;
+$('search').oninput=()=>{
+ render();
+ if($('search').value) { archiveOpenBeforeSearch??=$('archive').open; $('archive').open=!!$('archive-list').querySelector('.row'); }
+ else if(archiveOpenBeforeSearch!==null) { $('archive').open=archiveOpenBeforeSearch; archiveOpenBeforeSearch=null; }
+};
 $('cancel').onclick=()=>{$('environment').reset();$('env-id').value='';$('editor').open=false;};
 $('environment').onsubmit=async event=>{event.preventDefault();const id=$('env-id').value||crypto.randomUUID();const index=environments.findIndex(e=>e.id===id);const env={...(environments[index]||{}),id,name:$('name').value.trim(),email:$('customer').value.trim()};if(!env.name)return;if(index<0)environments=[...EnvOrder.split(environments).active,env,...EnvOrder.split(environments).archived];else environments[index]=env;await chrome.storage.local.set({environments});$('cancel').click();render();status('הסביבה נשמרה.');};
 $('partner').onsubmit=async event=>{event.preventDefault();try{const remember=$('remember').checked;const password=$('password').value;await chrome.storage.local.remove('partnerPassword');await chrome.storage.session.remove('partnerPassword');await chrome.storage.local.set({partnerEmail:$('email').value.trim(),remember});await (remember?chrome.storage.local:chrome.storage.session).set({partnerPassword:password});status('פרטי השותף נשמרו.');$('settings').open=false;}catch{status('השמירה נכשלה. נסו שוב.');}};
