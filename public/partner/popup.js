@@ -71,7 +71,13 @@ document.addEventListener('dragover',e=>{
  dragY=drop?.mark===$('archive')&&!$('archive').open?null:e.clientY;
  if(drop) { e.preventDefault();drop.mark.classList.add(drop.cls); }
 });
-document.addEventListener('dragleave',e=>{if(dragged){dragY=e.clientY;if(!e.relatedTarget)clearMarks();}});
+document.addEventListener('dragleave',e=>{
+ // Moving between elements inside the frame is not a leave; dragover handles it.
+ if(!dragged||e.relatedTarget) return;
+ // Chrome reports 0,0 when the drag leaves the popup window, so keep the last real position.
+ if(e.screenX||e.screenY) dragY=e.clientY;
+ clearMarks();
+});
 document.addEventListener('drop',async e=>{
  const drop=dragged&&dropAt(e);
  if(!drop) return;
