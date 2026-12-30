@@ -7,6 +7,8 @@
  * LinkedIn: https://www.linkedin.com/in/ido-kraicer/
  */
 
+import { checkPartnerAccess } from './partnerAccessAlert';
+
 /**
  * Injects the page script from a separate file into the page context.
  * This is necessary because:
@@ -35,6 +37,8 @@ function setEnabled(enabled: boolean): void {
 function init(): void {
   // Inject the script into page context
   injectScript();
+
+  void checkPartnerAccess();
 
   // Load saved state and apply it
   chrome.storage.sync.get(['enabled'], (result) => {
